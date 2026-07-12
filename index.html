@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <title>小g · 陪伴模式</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050505;
+      --panel: rgba(18, 18, 18, .92);
+      --card: #151515;
+      --card-2: #1c1c1e;
+      --line: rgba(255,255,255,.075);
+      --text: #f2f2f2;
+      --muted: #858585;
+      --accent: #e7e7e7;
+      --accent-dark: #181818;
+      --green: #76d69b;
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(255,255,255,.10), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .shell {
+      width: min(100%, 520px);
+      height: 100dvh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      background: rgba(8,8,8,.94);
+      position: relative;
+      border-inline: 1px solid var(--line);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: max(18px, env(safe-area-inset-top)) 20px 14px;
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(20px);
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #2d2d2f, #111);
+      border: 1px solid rgba(255,255,255,.13);
+      box-shadow: inset 0 1px rgba(255,255,255,.10), 0 10px 30px rgba(0,0,0,.35);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .identity { min-width: 0; flex: 1; }
+    .name-line { display: flex; align-items: center; gap: 9px; }
+    .name { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+    .online-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(118,214,155,.55); }
+    .presence { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .mood-pill {
+      border: 1px solid var(--line);
+      background: #111;
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: #bdbdbd;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .affection-card {
+      margin: 12px 14px 0;
+      padding: 13px 15px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+      border: 1px solid var(--line);
+    }
+    .affection-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .affection-value { color: #ddd; font-variant-numeric: tabular-nums; }
+    .bar { height: 4px; margin-top: 10px; border-radius: 99px; background: #242424; overflow: hidden; }
+    .bar-fill { height: 100%; width: 88%; border-radius: inherit; background: linear-gradient(90deg, #747474, #f4f4f4); transition: width .55s cubic-bezier(.2,.8,.2,1); }
+
+    .chat {
+      overflow-y: auto;
+      padding: 20px 15px 14px;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      overscroll-behavior: contain;
+    }
+    .chat::-webkit-scrollbar { display: none; }
+    .day { text-align: center; color: #555; font-size: 11px; margin: 0 0 20px; }
+    .row { display: flex; margin: 9px 0; animation: bubbleIn .32s cubic-bezier(.2,.8,.2,1) both; }
+    .row.user { justify-content: flex-end; }
+    .bubble {
+      max-width: min(76%, 350px);
+      padding: 11px 14px;
+      border-radius: 8px 18px 18px 18px;
+      background: var(--card-2);
+      color: #e8e8e8;
+      font-size: 14px;
+      line-height: 1.52;
+      word-break: break-word;
+      box-shadow: 0 7px 20px rgba(0,0,0,.13);
+    }
+    .user .bubble { border-radius: 18px 8px 18px 18px; background: #e9e9e9; color: #101010; }
+    .typing .bubble { display: flex; gap: 4px; padding-block: 15px; }
+    .typing i { width: 4px; height: 4px; border-radius: 50%; background: #777; animation: blink 1s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s; }
+    .typing i:nth-child(3) { animation-delay: .3s; }
+
+    .composer {
+      display: flex;
+      gap: 9px;
+      padding: 10px 14px 8px;
+      border-top: 1px solid var(--line);
+      background: rgba(9,9,9,.92);
+      backdrop-filter: blur(20px);
+    }
+    .input-wrap { flex: 1; display: flex; align-items: center; border: 1px solid var(--line); background: #151515; border-radius: 17px; }
+    #messageInput { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); padding: 12px 14px; min-width: 0; }
+    #messageInput::placeholder { color: #606060; }
+    .send {
+      width: 43px; height: 43px; flex: 0 0 43px; border: 0; border-radius: 15px;
+      background: #ededed; color: #0b0b0b; display: grid; place-items: center; cursor: pointer;
+      transition: transform .18s, opacity .18s;
+    }
+    .send:active, .nav-btn:active { transform: scale(.94); }
+    .send:disabled { opacity: .35; cursor: default; }
+    .send svg { width: 18px; height: 18px; }
+
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 6px 14px max(10px, env(safe-area-inset-bottom));
+      background: #090909;
+    }
+    .nav-btn {
+      border: 1px solid transparent;
+      border-radius: 14px;
+      background: transparent;
+      color: #656565;
+      padding: 9px 5px;
+      cursor: pointer;
+      transition: .2s ease;
+      font-size: 12px;
+    }
+    .nav-btn.active { color: #eee; background: #151515; border-color: var(--line); }
+
+    .toast {
+      position: fixed;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -42%);
+      width: min(310px, calc(100% - 48px));
+      padding: 21px;
+      border: 1px solid rgba(255,255,255,.11);
+      border-radius: 22px;
+      background: rgba(25,25,25,.96);
+      box-shadow: 0 24px 70px rgba(0,0,0,.65);
+      backdrop-filter: blur(24px);
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: .25s ease;
+      z-index: 10;
+    }
+    .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%); }
+    .toast-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .toast-text { font-size: 17px; }
+    .toast-sub { margin-top: 7px; font-size: 12px; color: #757575; }
+
+    @keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes blink { 0%,60%,100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+
+    @media (min-width: 720px) {
+      body { padding: 24px; }
+      .shell { height: calc(100dvh - 48px); border: 1px solid var(--line); border-radius: 32px; overflow: hidden; box-shadow: 0 30px 100px rgba(0,0,0,.6); }
+      .topbar { padding-top: 18px; }
+      .nav { padding-bottom: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="avatar" aria-hidden="true">G</div>
+      <div class="identity">
+        <div class="name-line"><h1 class="name">小g</h1><span class="online-dot" title="在线"></span></div>
+        <div class="presence">在线 · 陪伴模式</div>
+      </div>
+      <div class="mood-pill">心情 · <span id="moodText">平静</span></div>
+    </header>
+
+    <section class="affection-card" aria-label="好感度">
+      <div class="affection-head"><span>好感度 · <b id="relationText">亲近</b></span><span class="affection-value" id="affectionValue">88%</span></div>
+      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    </section>
+
+    <section class="chat" id="chat" aria-live="polite">
+      <div class="day">今天</div>
+    </section>
+
+    <form class="composer" id="chatForm">
+      <div class="input-wrap"><input id="messageInput" maxlength="200" autocomplete="off" placeholder="和小g说点什么…" aria-label="输入消息"></div>
+      <button class="send" id="sendButton" type="submit" disabled aria-label="发送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      </button>
+    </form>
+
+    <nav class="nav" aria-label="功能">
+      <button class="nav-btn active" data-action="chat" type="button">聊天</button>
+      <button class="nav-btn" data-action="interact" type="button">互动</button>
+      <button class="nav-btn" data-action="status" type="button">查看状态</button>
+    </nav>
+  </main>
+
+  <div class="toast" id="toast" role="status">
+    <div class="toast-title" id="toastTitle">小g</div>
+    <div class="toast-text" id="toastText"></div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'little-g-companion-v1';
+      const replies = ['嗯。', '知道了。', '我在。', '今天怎么样。', '别熬夜。', '说吧，我听着。', '还不错。', '过来一点。', '照顾好自己。', '只陪你一会儿。', '……继续。', '别想太多。'];
+      const interactions = ['嗯，允许你靠近一点。', '今天也陪着你。', '别得寸进尺。', '摸一下就好。', '我没躲。', '算你乖。'];
+      const moods = ['平静', '开心', '傲娇', '关心', '安静'];
+      const defaults = { affection: 88, mood: '平静', messages: [{ sender: 'g', text: '我在。' }] };
+
+      const $ = (selector) => document.querySelector(selector);
+      const chat = $('#chat');
+      const input = $('#messageInput');
+      const sendButton = $('#sendButton');
+      let state = loadState();
+      let toastTimer;
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (!saved) return structuredClone(defaults);
+          return {
+            affection: Math.max(0, Math.min(100, Number(saved.affection) || 88)),
+            mood: moods.includes(saved.mood) ? saved.mood : '平静',
+            messages: Array.isArray(saved.messages) && saved.messages.length ? saved.messages.slice(-100) : defaults.messages
+          };
+        } catch { return structuredClone(defaults); }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function relation(value) {
+        if (value < 50) return '普通';
+        if (value < 80) return '熟悉';
+        return '亲近';
+      }
+
+      function refreshStats() {
+        $('#affectionValue').textContent = state.affection + '%';
+        $('#relationText').textContent = relation(state.affection);
+        $('#barFill').style.width = state.affection + '%';
+        $('#moodText').textContent = state.mood;
+      }
+
+      function bubble(message, persist = false) {
+        const row = document.createElement('div');
+        row.className = 'row ' + (message.sender === 'user' ? 'user' : 'g');
+        const item = document.createElement('div');
+        item.className = 'bubble';
+        item.textContent = message.text;
+        row.appendChild(item);
+        chat.appendChild(row);
+        if (persist) {
+          state.messages.push(message);
+          state.messages = state.messages.slice(-100);
+          saveState();
+        }
+        requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+      }
+
+      function showTyping() {
+        const row = document.createElement('div');
+        row.className = 'row g typing';
+        row.id = 'typing';
+        row.innerHTML = '<div class="bubble"><i></i><i></i><i></i></div>';
+        chat.appendChild(row);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      function addAffection(amount) {
+        state.affection = Math.min(100, state.affection + amount);
+        refreshStats();
+        saveState();
+      }
+
+      function randomFrom(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+      function gReply(text) {
+        showTyping();
+        const delay = 520 + Math.random() * 650;
+        setTimeout(() => {
+          $('#typing')?.remove();
+          let answer = randomFrom(replies);
+          if (/晚安|睡了|睡觉/.test(text)) answer = '晚安。别再看手机了。';
+          else if (/难过|伤心|不开心|哭/.test(text)) answer = '过来。我在。';
+          else if (/想你|喜欢你/.test(text)) answer = '……知道了。';
+          else if (/累|疲惫/.test(text)) answer = '那就休息。别硬撑。';
+          bubble({ sender: 'g', text: answer }, true);
+        }, delay);
+      }
+
+      function showToast(title, text, sub = '') {
+        clearTimeout(toastTimer);
+        $('#toastTitle').textContent = title;
+        $('#toastText').textContent = text;
+        $('#toastSub').textContent = sub;
+        $('#toast').classList.add('show');
+        toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2100);
+      }
+
+      state.messages.forEach(message => bubble(message));
+      refreshStats();
+
+      input.addEventListener('input', () => { sendButton.disabled = !input.value.trim(); });
+      $('#chatForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        bubble({ sender: 'user', text }, true);
+        input.value = '';
+        sendButton.disabled = true;
+        addAffection(1);
+        gReply(text);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.nav-btn').forEach(item => item.classList.remove('active'));
+          button.classList.add('active');
+          const action = button.dataset.action;
+          if (action === 'chat') {
+            input.focus();
+            return;
+          }
+          if (action === 'interact') {
+            const reply = randomFrom(interactions);
+            addAffection(2);
+            bubble({ sender: 'g', text: reply }, true);
+            showToast('互动成功', reply, '好感度 +2');
+          }
+          if (action === 'status') {
+            state.mood = randomFrom(moods);
+            refreshStats();
+            saveState();
+            showToast('小g的状态', state.mood, relation(state.affection) + ' · 好感度 ' + state.affection + '%');
+          }
+          setTimeout(() => {
+            button.classList.remove('active');
+            document.querySelector('[data-action="chat"]').classList.add('active');
+          }, 1000);
+        });
+      });
+
+      $('#toast').addEventListener('click', () => $('#toast').classList.remove('show'));
+    })();
+  </script>
+</body>
+</html>
